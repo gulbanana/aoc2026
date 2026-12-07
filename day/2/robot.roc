@@ -3,7 +3,7 @@ app [main!] { cli: platform "https://github.com/roc-lang/basic-cli/releases/down
 import cli.Stdin
 import cli.Stdout
 
-idx = |c| match c {
+to_color = |c| match c {
 	'r' => Ok(0)
 	'o' => Ok(1)
 	'y' => Ok(2)
@@ -14,11 +14,11 @@ idx = |c| match c {
 }
 
 travel = |distance, waypoint| {
-	location = distance % 6
-	if location < waypoint {
-		distance + waypoint - location
+	color = distance % 6
+	if color < waypoint {
+		distance + waypoint - color
 	} else {
-		distance + (waypoint + 6) - location
+		distance + (waypoint + 6) - color
 	}
 }
 
@@ -28,7 +28,7 @@ try_travel = |distance, waypoint| match waypoint {
 }
 
 main! = |_args| Stdin.bytes!()?
-	|> List.map(idx)
+	|> List.map(to_color)
 	|> List.fold(0, try_travel)
 	|> U32.to_str
 	|> Stdout.line!
