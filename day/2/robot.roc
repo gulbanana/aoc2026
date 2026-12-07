@@ -3,15 +3,9 @@ app [main!] { cli: platform "https://github.com/roc-lang/basic-cli/releases/down
 import cli.Stdin
 import cli.Stdout
 
-to_color = |c| match c {
-	'r' => Ok(0)
-	'o' => Ok(1)
-	'y' => Ok(2)
-	'g' => Ok(3)
-	'b' => Ok(4)
-	'v' => Ok(5) # v
-	_ => Err(EOL)
-}
+colors = "roygbv".to_utf8()
+
+to_color = |i| colors.find_first_index(|c| c == i)
 
 travel = |distance, waypoint| {
 	color = distance % 6
@@ -22,13 +16,8 @@ travel = |distance, waypoint| {
 	}
 }
 
-try_travel = |distance, waypoint| match waypoint {
-	Ok(w) => travel(distance, w)
-	Err(_) => distance
-}
-
-main! = |_args| Stdin.bytes!()?
-	|> List.map(to_color)
-	|> List.fold(0, try_travel)
-	|> U32.to_str
+main! = |_args| Stdin.read_to_end!()?
+	|> List.keep_oks(to_color)
+	|> List.fold(0, travel)
+	|> U64.to_str
 	|> Stdout.line!

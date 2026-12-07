@@ -3,25 +3,11 @@ app [main!] { cli: platform "https://github.com/roc-lang/basic-cli/releases/down
 import cli.Stdin
 import cli.Stdout
 
-to_color = |c| match c {
-	'r' => Ok(0)
-	'o' => Ok(1)
-	'y' => Ok(2)
-	'g' => Ok(3)
-	'b' => Ok(4)
-	'v' => Ok(5) # v
-	_ => Err(EOL)
-}
+colors = "roygbv".to_utf8()
 
-to_insn = |c| match c {
-	0 => Ok("r")
-	1 => Ok("o")
-	2 => Ok("y")
-	3 => Ok("g")
-	4 => Ok("b")
-	5 => Ok("v")
-	_ => Err(NotAColor)
-}
+to_color = |i| colors.find_first_index(|c| c == i)
+
+to_insn = |c| Str.from_utf8([colors.get(c)?])
 
 travel = |distance, waypoint| {
 	color = distance % 6
@@ -32,43 +18,35 @@ travel = |distance, waypoint| {
 	}
 }
 
-increment_group = |value| match value {
-	Err(Missing) => Ok(1)
-	Ok(count) => Ok(count + 1)
-}
-
 decrement_group = |value| match value {
-	Err(Missing) => Ok(1)
 	Ok(1) => Err(Missing)
 	Ok(count) => Ok(count - 1)
+	Err(Missing) => crash "key not found"
 }
 
-count_keys = |acc, key| match key {
-	Err(EOL) => acc
-	Ok(k) => acc.update(k, increment_group)
-}
+count_keys = |acc, key| acc.update(key, |value| Ok((value ?? 0.U16) + 1))
 
-best = |acc, color, compromise| {
-	insn = (color + 6 - compromise) % 6
-	if acc.contains(insn) {
-		insn
-	} else {
-		best(acc, color, compromise + 1)
+best = |state, color| {
+	for compromise in 0..<6 {
+		insn = (color + 6 - compromise) % 6
+		if state.contains(insn) {
+			return insn
+		}
 	}
+	crash "out of colors"
 }
 
-# gen : Dict(U8, U32), U32 -> Str
-gen = |acc, distance| if acc.is_empty() {
-	Ok("")
+gen = |state, dist, acc| if state.is_empty() {
+	Ok(acc)
 } else {
-	current_color = distance % 6
-	next_color = best(acc, current_color, 0)
-	prefix = gen(acc.update(next_color, decrement_group), travel(distance, next_color))?
-	Ok(to_insn(next_color)?.concat(prefix))
+	current_color = dist % 6
+	next_color = best(state, current_color)
+	suffix = to_insn(next_color)?
+	gen(state.update(next_color, decrement_group), travel(dist, next_color), acc.concat(suffix))
 }
 
-main! = |_args| Stdin.bytes!()?
-	|> List.map(to_color)
+main! = |_args| Stdin.read_to_end!()?
+	|> List.keep_oks(to_color)
 	|> List.fold(Dict.empty(), count_keys)
-	|> gen(0)?
+	|> gen(0, "")?
 	|> Stdout.line!
