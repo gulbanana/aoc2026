@@ -2,21 +2,7 @@ app [main!] { cli: platform "https://github.com/roc-lang/basic-cli/releases/down
 
 import cli.Stdin
 import cli.Stdout
-
-colors = "roygbv".to_utf8()
-
-to_color = |i| colors.find_first_index(|c| c == i)
-
-to_insn = |c| Str.from_utf8([colors.get(c)?])
-
-travel = |distance, waypoint| {
-	color = distance % 6
-	if color < waypoint {
-		distance + waypoint - color
-	} else {
-		distance + (waypoint + 6) - color
-	}
-}
+import Farm exposing [to_color, to_insn, travel]
 
 decrement_group = |value| match value {
 	Ok(1) => Err(Missing)
